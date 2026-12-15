@@ -119,6 +119,8 @@
     "ButtonEditUser": "Edit user",
     "ButtonForgotPassword": "Forgot Password",
     "ButtonFamilyLogin": "Family Account",
+    "ButtonSwitchFamilyProfile": "Switch profile",
+    "LabelMasterUsername": "Family account username",
     "ButtonFullscreen": "Fullscreen",
     "ButtonGotIt": "Got It",
     "ButtonInfo": "Info",

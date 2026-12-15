@@ -71,9 +71,13 @@ complete implementation specification.
 -   Changing the active profile on a TV must not change the active
     profile on a phone, browser, or another device.
 -   A device should retain its selected profile across normal app
-    restarts according to an agreed session policy.
--   Logout, expiration, and profile switching behavior still need
-    detailed definition.
+    restarts using a device-local family session.
+-   Switching profiles within a family must not require the master
+    password again.
+-   A full logout revokes and removes the device's family session. The
+    next family sign-in requires that family's master password.
+-   Family sessions do not expire unless revoked by full logout or a
+    family configuration update.
 
 ## 4. Core user journeys
 
@@ -134,8 +138,12 @@ stale data or expose one profile's private state to another.
 
 -   Master-account authentication must be secure.
 -   Authorization must enforce master-account ownership of profiles.
--   Credentials and tokens must not be stored in plaintext or exposed to
-    browser logs.
+-   Master passwords and administrator credentials must never be stored
+    in browser storage or logs. The approved test-only design stores a
+    high-entropy, opaque family-session bearer token in persistent browser
+    storage; the plugin stores only a token hash.
+-   A stolen family-session token grants access to every profile in that
+    family until revocation. Shared devices must use full logout.
 -   Device sessions must be isolated.
 -   A profile switch must clear or reload user-specific client state
     where necessary.

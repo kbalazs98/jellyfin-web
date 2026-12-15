@@ -17,6 +17,7 @@ import dialogHelper from '../components/dialogHelper/dialogHelper';
 import itemIdentifier from '../components/itemidentifier/itemidentifier';
 import { getLocationSearch } from './url.ts';
 import { queryClient } from './query/queryClient';
+import { getFamilyProfileSession, revokeFamilyProfileSessions } from './familyProfileSessions';
 
 export function getCurrentUser() {
     return ServerConnections.currentApiClient()?.getCurrentUser(false);
@@ -101,18 +102,38 @@ export function onServerChanged(_userId, _accessToken, apiClient) {
     ServerConnections.setLocalApiClient(apiClient);
 }
 
-export function logout() {
-    ServerConnections.logout().then(function () {
+function logoutAndClear({ preserveFamilySessions = false } = {}) {
+    const revokeSessions = preserveFamilySessions ?
+        Promise.resolve() :
+        revokeFamilyProfileSessions(serverId => ServerConnections.getApiClient(serverId));
+
+    return revokeSessions.then(() => ServerConnections.logout()).then(function () {
         // Clear the query cache
         queryClient.clear();
         // Reset cached views
         viewContainer.reset();
+    });
+}
 
+export function logout() {
+    return logoutAndClear().then(function () {
         if (appHost.supports(AppFeature.MultiServer)) {
             selectServer();
         } else {
             navigate('login');
         }
+    });
+}
+
+export function switchFamilyProfile() {
+    const apiClient = ServerConnections.currentApiClient();
+    const serverId = apiClient?.serverId();
+    const hasFamilySession = !!getFamilyProfileSession(serverId);
+
+    return logoutAndClear({ preserveFamilySessions: hasFamilySession }).then(function () {
+        const serverParam = serverId ? `&serverid=${encodeURIComponent(serverId)}` : '';
+        const resumeParam = hasFamilySession ? '&resume=1' : '';
+        return navigate(`login?family=1${serverParam}${resumeParam}`);
     });
 }
 

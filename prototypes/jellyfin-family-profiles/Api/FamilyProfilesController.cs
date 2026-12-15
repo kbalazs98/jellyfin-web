@@ -26,6 +26,7 @@ public sealed class FamilyProfilesController : ControllerBase
 
     [AllowAnonymous]
     [HttpPost("Authenticate")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public ActionResult<ProfilesResponse> Authenticate([FromBody] MasterAuthenticationRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.Username)
@@ -35,7 +36,32 @@ public sealed class FamilyProfilesController : ControllerBase
             return Unauthorized();
         }
 
+        return Ok(new ProfilesResponse
+        {
+            Profiles = profiles,
+            SessionToken = _authenticationProvider.CreateFamilySession(request.Username)
+        });
+    }
+
+    [AllowAnonymous]
+    [HttpPost("Profiles")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public ActionResult<ProfilesResponse> GetProfiles([FromBody] FamilySessionRequest request)
+    {
+        if (!_authenticationProvider.TryGetFamilySessionProfiles(request.SessionToken, out var profiles))
+        {
+            return Unauthorized();
+        }
+
         return Ok(new ProfilesResponse { Profiles = profiles });
+    }
+
+    [AllowAnonymous]
+    [HttpPost("Logout")]
+    public IActionResult Logout([FromBody] FamilySessionRequest request)
+    {
+        _authenticationProvider.RevokeFamilySession(request.SessionToken);
+        return NoContent();
     }
 
     [Authorize(Policy = Policies.RequiresElevation)]
@@ -94,6 +120,7 @@ public sealed class FamilyProfilesController : ControllerBase
         }
 
         plugin.Configuration.Accounts = configuredAccounts;
+        _authenticationProvider.RevokeAllFamilySessions();
         plugin.SaveConfiguration();
 
         return NoContent();
@@ -115,6 +142,12 @@ public sealed class ConfigureFamiliesRequest
     public List<FamilyAccountInput> Accounts { get; set; } = [];
 }
 
+public sealed class FamilySessionRequest
+{
+    [Required]
+    public string SessionToken { get; set; } = string.Empty;
+}
+
 public sealed class FamilyAccountInput
 {
     [Required]
@@ -130,4 +163,6 @@ public sealed class FamilyAccountInput
 public sealed class ProfilesResponse
 {
     public IReadOnlyList<string> Profiles { get; set; } = Array.Empty<string>();
+
+    public string? SessionToken { get; set; }
 }

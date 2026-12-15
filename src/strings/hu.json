@@ -22,6 +22,8 @@
     "ButtonChangeServer": "Kiszolgáló váltása",
     "ButtonForgotPassword": "Elfelejtett jelszó",
     "ButtonFamilyLogin": "Családi fiók",
+    "ButtonSwitchFamilyProfile": "Profilváltás",
+    "LabelMasterUsername": "Családi fiók felhasználóneve",
     "ButtonGotIt": "Értettem",
     "ButtonLibraryAccess": "Médiatár-hozzáférés",
     "ButtonManualLogin": "Kézi belépés",

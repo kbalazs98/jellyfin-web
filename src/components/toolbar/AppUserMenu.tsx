@@ -8,6 +8,7 @@ import Logout from '@mui/icons-material/Logout';
 import PhonelinkLock from '@mui/icons-material/PhonelinkLock';
 import Settings from '@mui/icons-material/Settings';
 import Storage from '@mui/icons-material/Storage';
+import SwitchAccount from '@mui/icons-material/SwitchAccount';
 import Divider from '@mui/material/Divider';
 import ListItemIcon from '@mui/material/ListItemIcon';
 import ListItemText from '@mui/material/ListItemText';
@@ -22,7 +23,7 @@ import { useApi } from 'hooks/useApi';
 import { useQuickConnectEnabled } from 'hooks/useQuickConnect';
 import globalize from 'lib/globalize';
 import shell from 'scripts/shell';
-import Dashboard from 'utils/dashboard';
+import Dashboard, { switchFamilyProfile } from 'utils/dashboard';
 
 export const ID = 'app-user-menu';
 
@@ -55,6 +56,11 @@ const AppUserMenu: FC<AppUserMenuProps> = ({
 
     const onLogoutClick = useCallback(() => {
         Dashboard.logout();
+        onMenuClose();
+    }, [ onMenuClose ]);
+
+    const onSwitchProfileClick = useCallback(() => {
+        void switchFamilyProfile();
         onMenuClose();
     }, [ onMenuClose ]);
 
@@ -187,6 +193,17 @@ const AppUserMenu: FC<AppUserMenuProps> = ({
                     </ListItemIcon>
                     <ListItemText>
                         {globalize.translate('SelectServer')}
+                    </ListItemText>
+                </MenuItem>
+            )}
+
+            {user?.Policy?.AuthenticationProviderId === 'Jellyfin.FamilyProfiles.FamilyProfilesAuthenticationProvider' && (
+                <MenuItem onClick={onSwitchProfileClick}>
+                    <ListItemIcon>
+                        <SwitchAccount />
+                    </ListItemIcon>
+                    <ListItemText>
+                        {globalize.translate('ButtonSwitchFamilyProfile')}
                     </ListItemText>
                 </MenuItem>
             )}

@@ -3,9 +3,9 @@
 ## 1. Purpose
 
 This plan turns the product goal in `PRODUCT_SPEC.md` and the proposal in
-`ARCHITECTURE.md` into small, verifiable milestones. It does not approve a
-specific backend design. In particular, the mechanism for issuing a
-Jellyfin session to a selected profile must be proven before implementation.
+`ARCHITECTURE.md` into small, verifiable milestones. The plugin-based
+test-only profile authentication and persistent family-session behavior are
+approved; production account-service and deployment decisions remain open.
 
 ## 2. Target experience
 
@@ -26,8 +26,10 @@ Jellyfin session to a selected profile must be proven before implementation.
 ## 3. Guardrails
 
 - Use only an isolated test Jellyfin instance during discovery and development.
-- Do not put Jellyfin administrator credentials, profile passwords, or
-  long-lived Jellyfin tokens in frontend code, browser storage, logs, or Git.
+- Do not put Jellyfin administrator credentials or master passwords in
+  frontend code, browser storage, logs, or Git. The approved test-only design
+  stores a family-scoped bearer token in persistent browser storage and only
+  its hash in plugin configuration.
 - Do not implement server-side impersonation, a token broker, or a credential
   vault until its trust boundaries and revocation behavior are reviewed.
 - Do not fork Jellyfin Server unless a supported plugin or separate service
@@ -71,12 +73,13 @@ Use the isolated test server, never production:
   `IAuthenticationProvider` and `IRequiresResolvedUser` for test profile
   users. The provider must validate the master credential and confirm that
   the resolved Jellyfin user belongs to that master account.
-3. Add a narrowly scoped plugin endpoint that authenticates a master account
-  and returns only its profiles.
+3. Add narrowly scoped plugin endpoints that authenticate a master account,
+  return only its profiles, and issue a random family-session token whose
+  hash is stored by the plugin.
 4. On profile selection, use Jellyfin's normal `Users/AuthenticateByName`
-  flow with the selected profile username and the already-entered master
-  password. Confirm the provider validates the family/profile relationship
-  and Jellyfin returns a token scoped to that profile.
+  flow with the selected profile username and family-session token. Confirm
+  the provider accepts the token only for profiles mapped to its family and
+  Jellyfin returns a token scoped to that profile.
 5. Verify `Users/Me`, family isolation, existing user policy checks, logout,
   revocation, and profile switching. Keep the master password in memory only
   for the sign-in flow and send it only over HTTPS.
@@ -131,6 +134,13 @@ succeed and cross-family choices fail; no privileged credential is exposed to
 the frontend.
 
 ### Milestone 4: Add the Jellyfin Web experience
+
+The test-only profile switch signs out the active Jellyfin profile using the
+existing logout flow, clears cached queries and views, and returns to that
+family's profile list on the same server using the persistent family token.
+It does not ask for the master password again. Full logout revokes the family
+token and clears it from the device; a subsequent family sign-in requires the
+master credentials.
 
 - Add master sign-in and family-scoped profile selection.
 - Switch the active Jellyfin identity using the approved backend flow.

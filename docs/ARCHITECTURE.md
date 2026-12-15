@@ -2,12 +2,32 @@
 
 ## 1. Status
 
-**Status: proposed; not yet implemented or validated against the
-repository.**
+**Status: architecture proposal with an approved test-only family-session
+decision.** The broader account-service architecture remains proposed.
 
-This document captures the current architectural direction. It must be
-updated after inspecting the actual Jellyfin Web codebase and verifying
-the supported Jellyfin server APIs.
+This document captures the current architectural direction. The test-only
+family-session path below is implemented against the inspected Jellyfin Web
+and Server `10.11.5` plugin APIs; production account-service architecture
+remains unapproved.
+
+### Approved test-only family session
+
+- Master authentication issues a cryptographically random family-session
+    bearer token. The plugin persists only its SHA-256 hash, scoped to the
+    owning master account.
+- Jellyfin Web stores the token in persistent browser storage, separately
+    from the active Jellyfin profile token. It is scoped by server and is
+    retained across app restarts.
+- The token is accepted only for Jellyfin users mapped to its family, via
+    the normal `Users/AuthenticateByName` provider flow. It is not a master
+    password or administrator credential.
+- Profile switching retains the family token. Full logout attempts server
+    revocation and clears local storage. Updating family configuration
+    revokes all family tokens. There is no separate token expiry.
+- This is a test-only trust decision: anyone who steals the browser token
+    can switch among all profiles in that family until revocation. The
+    production threat model, session cleanup, auditing, and recovery remain
+    open.
 
 ## 2. High-level concept
 
@@ -52,9 +72,11 @@ Possible fields: - `id` - `master_account_id` - device identifier or
 device registration reference - active mini-profile identifier -
 session/token metadata - created, last-used, and expiry timestamps
 
-Do not store raw passwords. Avoid storing long-lived Jellyfin access
-tokens unless there is a reviewed security design explaining encryption,
-rotation, access controls, and revocation.
+Do not store raw passwords. The approved test-only family-session token is
+a separate bearer capability, not a Jellyfin access token; the browser
+stores it persistently and the plugin stores only its hash. Do not extend
+this design to production without reviewing encryption, token rotation,
+device revocation, session cleanup, and audit requirements.
 
 ## 4. Authentication and request flow (to be validated)
 

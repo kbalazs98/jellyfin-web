@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Text;
 using Jellyfin.Database.Implementations.Entities;
 using MediaBrowser.Controller.Authentication;
 using MediaBrowser.Model.Users;
@@ -11,6 +12,7 @@ public sealed class FamilyProfilesAuthenticationProvider : IAuthenticationProvid
 
     private static readonly byte[] DummySalt = RandomNumberGenerator.GetBytes(16);
     private static readonly byte[] DummyHash = new byte[32];
+    private readonly object _familySessionLock = new();
 
     public string Name => "Family Profiles PoC";
 
@@ -82,6 +84,80 @@ public sealed class FamilyProfilesAuthenticationProvider : IAuthenticationProvid
         return true;
     }
 
+    public string CreateFamilySession(string username)
+    {
+        var plugin = Plugin.Instance ?? throw new InvalidOperationException("The Family Profiles plugin is not initialized.");
+        var account = plugin.Configuration.Accounts.FirstOrDefault(item =>
+            string.Equals(item.Username, username, StringComparison.OrdinalIgnoreCase));
+
+        if (account is null)
+        {
+            throw new InvalidOperationException("The family account is not configured.");
+        }
+
+        var token = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+        var tokenHash = SHA256.HashData(Encoding.UTF8.GetBytes(token));
+
+        lock (_familySessionLock)
+        {
+            plugin.Configuration.FamilySessions.Add(new FamilySessionConfiguration
+            {
+                MasterUsername = account.Username,
+                TokenHash = Convert.ToBase64String(tokenHash)
+            });
+            plugin.SaveConfiguration();
+        }
+
+        return token;
+    }
+
+    public bool TryGetFamilySessionProfiles(string token, out IReadOnlyList<string> profiles)
+    {
+        profiles = Array.Empty<string>();
+        if (!TryGetFamilySessionAccount(token, out var account) || account is null)
+        {
+            return false;
+        }
+
+        profiles = account.JellyfinUsernames;
+        return true;
+    }
+
+    public void RevokeFamilySession(string token)
+    {
+        var plugin = Plugin.Instance;
+        if (plugin is null || string.IsNullOrEmpty(token))
+        {
+            return;
+        }
+
+        var tokenHash = SHA256.HashData(Encoding.UTF8.GetBytes(token));
+        lock (_familySessionLock)
+        {
+            var removed = plugin.Configuration.FamilySessions.RemoveAll(session =>
+                TokenHashMatches(session.TokenHash, tokenHash));
+            if (removed > 0)
+            {
+                plugin.SaveConfiguration();
+            }
+        }
+    }
+
+    public void RevokeAllFamilySessions()
+    {
+        var plugin = Plugin.Instance;
+        if (plugin is null)
+        {
+            return;
+        }
+
+        lock (_familySessionLock)
+        {
+            plugin.Configuration.FamilySessions.Clear();
+            plugin.SaveConfiguration();
+        }
+    }
+
     public bool IsConfiguredProfile(string username)
     {
         return Plugin.Instance?.Configuration.Accounts.Any(account =>
@@ -122,6 +198,56 @@ public sealed class FamilyProfilesAuthenticationProvider : IAuthenticationProvid
             return false;
         }
 
-        return TryAuthenticateMaster(account.Username, password, out _);
+        return IsValidFamilySession(account.Username, password)
+            || TryAuthenticateMaster(account.Username, password, out _);
+    }
+
+    private bool IsValidFamilySession(string masterUsername, string token)
+    {
+        return TryGetFamilySessionAccount(token, out var account)
+            && account is not null
+            && string.Equals(account.Username, masterUsername, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private bool TryGetFamilySessionAccount(string token, out MasterAccountConfiguration? account)
+    {
+        account = null;
+        var plugin = Plugin.Instance;
+        if (plugin is null || string.IsNullOrEmpty(token))
+        {
+            return false;
+        }
+
+        var tokenHash = SHA256.HashData(Encoding.UTF8.GetBytes(token));
+        lock (_familySessionLock)
+        {
+            foreach (var session in plugin.Configuration.FamilySessions)
+            {
+                if (!TokenHashMatches(session.TokenHash, tokenHash))
+                {
+                    continue;
+                }
+
+                account = plugin.Configuration.Accounts.FirstOrDefault(item =>
+                    string.Equals(item.Username, session.MasterUsername, StringComparison.OrdinalIgnoreCase));
+                return account is not null;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool TokenHashMatches(string configuredHash, byte[] tokenHash)
+    {
+        try
+        {
+            var expectedHash = Convert.FromBase64String(configuredHash);
+            return expectedHash.Length == tokenHash.Length
+                && CryptographicOperations.FixedTimeEquals(expectedHash, tokenHash);
+        }
+        catch (FormatException)
+        {
+            return false;
+        }
     }
 }

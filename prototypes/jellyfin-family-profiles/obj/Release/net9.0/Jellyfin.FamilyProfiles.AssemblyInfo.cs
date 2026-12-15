@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("Jellyfin.FamilyProfiles")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Release")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+498a7da4ac71af494da7660a4dff7693429f77ec")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+0d83f0195a3cd5fb13c7bfb73cc28cb03dcf2e32")]
 [assembly: System.Reflection.AssemblyProductAttribute("Jellyfin.FamilyProfiles")]
 [assembly: System.Reflection.AssemblyTitleAttribute("Jellyfin.FamilyProfiles")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
