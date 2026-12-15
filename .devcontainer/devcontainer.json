@@ -13,7 +13,7 @@
 
 	// Use 'postCreateCommand' to run commands after the container is created.
 	//https://github.com/microsoft/vscode-dev-containers/issues/559
-	"postCreateCommand": "source $NVM_DIR/nvm.sh && nvm install 24"
+	"postCreateCommand": "bash -c 'source \"$NVM_DIR/nvm.sh\" && nvm install 24'"
 
 	// Configure tool-specific properties.
 	// "customizations": {},

@@ -1,0 +1,13 @@
+{
+  "guid": "c5d946d0-41f3-4f48-a6d5-ea3a4209c970",
+  "name": "Family Profiles PoC",
+  "overview": "Test-only master account and Jellyfin profile authentication proof of concept.",
+  "description": "Isolated Jellyfin 10.11.5 authentication-provider proof of concept.",
+  "owner": "Local test build",
+  "category": "General",
+  "version": "0.1.0.0",
+  "targetAbi": "10.11.5.0",
+  "assemblies": [
+    "Jellyfin.FamilyProfiles.dll"
+  ]
+}

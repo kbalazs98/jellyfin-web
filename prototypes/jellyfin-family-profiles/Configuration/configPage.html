@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Family Profiles PoC</title>
+</head>
+<body>
+    <div id="FamilyProfilesConfigPage" data-role="page" class="page type-interior pluginConfigurationPage">
+        <div data-role="content">
+            <div class="content-primary">
+                <form id="FamilyProfilesConfigForm">
+                    <div class="inputContainer">
+                        <label class="inputLabel" for="Accounts">Test family configuration</label>
+                        <textarea id="Accounts" rows="12" autocomplete="off" required placeholder='[{"masterUsername":"family-a","masterPassword":"use-a-long-test-password","jellyfinUsernames":["test-alice","test-bob"]}]'></textarea>
+                        <div class="fieldDescription">Use dedicated test users only. The server stores salted password hashes, not the submitted master passwords.</div>
+                    </div>
+                    <button is="emby-button" type="submit" class="raised button-submit block">
+                        <span>Save test families</span>
+                    </button>
+                    <div id="FamilyProfilesStatus" role="status" aria-live="polite"></div>
+                </form>
+            </div>
+        </div>
+        <script>
+            document.querySelector('#FamilyProfilesConfigForm').addEventListener('submit', function (event) {
+                event.preventDefault();
+                var status = document.querySelector('#FamilyProfilesStatus');
+                var accounts;
+
+                try {
+                    accounts = JSON.parse(document.querySelector('#Accounts').value);
+                } catch (error) {
+                    status.textContent = 'Configuration must be valid JSON.';
+                    return;
+                }
+
+                status.textContent = 'Saving...';
+                ApiClient.ajax({
+                    type: 'POST',
+                    url: ApiClient.getUrl('FamilyProfiles/Configure'),
+                    data: JSON.stringify({ accounts: accounts }),
+                    contentType: 'application/json'
+                }).then(function () {
+                    document.querySelector('#Accounts').value = '';
+                    status.textContent = 'Configuration saved.';
+                }).catch(function () {
+                    status.textContent = 'Configuration was not saved. Check the family entries and Jellyfin users.';
+                });
+            });
+        </script>
+    </div>
+</body>
+</html>

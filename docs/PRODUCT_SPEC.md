@@ -34,17 +34,25 @@ complete implementation specification.
 -   The system must support multiple independent master accounts.
 -   Each friend or household should be able to use its own master
     account and password.
+-   Only a Jellyfin administrator can create a master account from the
+    administrator dashboard.
 -   Data and profile ownership must be isolated between master accounts.
 -   A master account must have at least one mini profile.
--   The expected profile count is modest (approximately three to four
-    per master account initially), but this is not a hard technical
-    limit yet.
+-   A master account can have at most five mini profiles, including its
+    initial profile.
 
 ### 3.2 Mini profiles
 
 -   A master account can own multiple mini profiles.
 -   Mini profiles do not need individual passwords in the intended user
     experience.
+-   Creating a master account automatically creates its first mini
+    profile with the same display name.
+-   After signing in, a master account can create additional profiles
+    in its own family by providing a display name only, up to five
+    profiles total.
+-   A master account cannot view, select, or create profiles belonging
+    to another master account.
 -   After master-account authentication, the user can choose a mini
     profile.
 -   Each mini profile should have its own viewing identity and
@@ -71,16 +79,19 @@ complete implementation specification.
 
 ### 4.1 First-time setup
 
-1.  A user opens the customized Jellyfin Web client.
-2.  The user authenticates with a master account.
-3.  If no profile exists, the user is guided through creating the first
-    mini profile.
-4.  The user selects a mini profile.
+1.  A Jellyfin administrator creates a master account from the
+    administrator dashboard.
+2.  The system creates the first mini profile with the same display
+    name as the master account.
+3.  A family member signs in with the master-account credentials.
+4.  The family member selects the initial profile or creates another
+    profile using only a display name, up to five profiles total.
 5.  The client enters the normal Jellyfin Web experience using the
     selected profile's Jellyfin identity.
 
-The exact onboarding, account provisioning, and administrative approval
-process is not yet defined.
+How profiles are provisioned and linked to Jellyfin users, and how the
+master-account password is initially set and recovered, remain to be
+designed.
 
 ### 4.2 Returning user
 
@@ -165,23 +176,20 @@ includes:
 
 These require decisions before implementation:
 
-1.  Who is allowed to create master accounts: only an administrator, or
-    users themselves?
-2.  Who can create, rename, delete, or reorder mini profiles?
-3.  Can a master account have a maximum profile count?
-4.  Should a device remember the last selected profile, and for how
+1.  Who can rename, delete, or reorder mini profiles?
+2.  Should a device remember the last selected profile, and for how
     long?
-5.  What should happen when a profile is deleted while a device is using
+3.  What should happen when a profile is deleted while a device is using
     it?
-6.  Should profile avatars and display names be managed by the custom
+4.  Should profile avatars and display names be managed by the custom
     service, Jellyfin, or both?
-7.  Are there profile restrictions such as age limits or parental
+5.  Are there profile restrictions such as age limits or parental
     controls?
-8.  What should happen if the custom account service is temporarily
+6.  What should happen if the custom account service is temporarily
     unavailable?
-9.  How should password resets and master-account recovery work?
-10. Is an administrator account needed to manage all master accounts and
-    linked Jellyfin users?
+7.  How should master-account password setup, reset, and recovery work?
+8.  Should ordinary Jellyfin clients continue to sign in directly with
+    Jellyfin credentials?
 
 ## 9. Initial milestone definition
 
@@ -198,4 +206,5 @@ Expected outputs:
 -   A recommended design for master accounts, profiles, and per-device
     sessions.
 -   A small proof of concept only after the design is reviewed and
+@@-   A small proof of concept only after the design is reviewed and
     approved.

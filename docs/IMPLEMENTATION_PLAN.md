@@ -38,15 +38,27 @@ Jellyfin session to a selected profile must be proven before implementation.
 
 ### Milestone 0: Confirm product and security decisions
 
-Record answers to these questions before designing the account contract:
+The following product behavior is agreed:
 
-- Who creates master accounts and links Jellyfin users to profiles?
-- Can a profile belong to more than one master account? Default: no.
+- Only a Jellyfin administrator creates master accounts from the admin
+  dashboard.
+- Creating a master account creates an initial profile with the same
+  display name.
+- The master account can create additional profiles using a display
+  name only, up to five profiles total, including the initial profile.
+- Each profile belongs to one master account and maps to its own
+  Jellyfin user.
+- The master account is separate from the Jellyfin administrator and
+  profile users.
+
+Resolve the remaining questions below before designing the account contract:
+
+- Who can rename, delete, or reorder profiles?
+- How are master-account passwords initially set, reset, and recovered?
+- How is each profile provisioned as, and linked to, its Jellyfin user?
 - Should a device remember its last selected profile? For how long?
 - Must ordinary Jellyfin clients continue to sign in directly with Jellyfin
   credentials? Default: yes.
-- Is the master account a separate account from Jellyfin's administrator and
-  profile users? Default: yes.
 
 **Exit criteria:** approved answers are recorded in the product specification.
 
@@ -54,25 +66,35 @@ Record answers to these questions before designing the account contract:
 
 Use the isolated test server, never production:
 
-1. Create two test families and at least two Jellyfin users per family.
-2. Verify normal Jellyfin login and confirm that `Users/Me` identifies the
-   authenticated profile.
-3. Evaluate the supported Jellyfin API, plugin extension points, and a
-   separate account service as ways to issue a session for an authorized
-   profile without asking that profile for its password.
-4. Test that a family cannot obtain a session for another family's profile.
-5. Test how session logout, profile switching, revocation, and server restart
-   behave for the chosen proof of concept.
+1. Target Jellyfin Server `10.11.5`, matching the isolated test instance.
+2. Prototype a plugin authentication provider implementing
+  `IAuthenticationProvider` and `IRequiresResolvedUser` for test profile
+  users. The provider must validate the master credential and confirm that
+  the resolved Jellyfin user belongs to that master account.
+3. Add a narrowly scoped plugin endpoint that authenticates a master account
+  and returns only its profiles.
+4. On profile selection, use Jellyfin's normal `Users/AuthenticateByName`
+  flow with the selected profile username and the already-entered master
+  password. Confirm the provider validates the family/profile relationship
+  and Jellyfin returns a token scoped to that profile.
+5. Verify `Users/Me`, family isolation, existing user policy checks, logout,
+  revocation, and profile switching. Keep the master password in memory only
+  for the sign-in flow and send it only over HTTPS.
 
 Do not treat passwordless Jellyfin users as a secure solution by themselves:
 they can bypass the master-account boundary if users can reach Jellyfin
 directly.
 
-**Exit criteria:** a documented proof shows whether the required profile
-session can be issued without exposing administrator credentials, profile
-passwords, or a shared administrator token to the browser. If it cannot, stop
-and compare a Jellyfin plugin with a separate account service. Consider a
-server fork only if neither extension approach is adequate.
+Do not use `ISessionManager.AuthenticateDirect` for this proof. In 10.11.5 it
+creates a session without the normal user-authentication checks; a plugin that
+uses it would have to correctly reimplement those checks.
+
+**Exit criteria:** a documented proof shows whether the plugin provider can
+authenticate a selected profile through the normal Jellyfin session flow,
+without exposing administrator credentials or profile passwords to the
+browser, and can reject cross-family selection. If this plugin route fails,
+compare a separate account service next. Consider a server fork only if
+neither extension approach is adequate.
 
 ### Milestone 2: Approve the backend boundary and API contract
 
@@ -100,8 +122,9 @@ Implement only the approved contract:
 - Establish a Jellyfin session for the selected profile through the proven
   mechanism.
 - Support logout, session expiry, revocation, and profile removal.
-- Keep account/profile provisioning restricted to the approved administrator
-  workflow.
+- Keep master-account creation restricted to the administrator; allow a master
+  to create profiles only within its own family and up to the five-profile
+  limit.
 
 **Exit criteria:** automated tests prove that valid family/profile choices
 succeed and cross-family choices fail; no privileged credential is exposed to
