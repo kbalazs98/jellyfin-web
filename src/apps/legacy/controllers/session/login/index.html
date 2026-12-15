@@ -28,6 +28,35 @@
             </div>
         </form>
 
+        <form class="familyLoginForm margin-auto-x hide">
+            <div class="padded-left padded-right flex align-items-center justify-content-center">
+                <h1 class="sectionTitle">${HeaderFamilySignIn}</h1>
+            </div>
+            <div class="inputContainer">
+                <input is="emby-input" type="text" id="txtFamilyUsername" required="required" label="${LabelMasterUsername}" autocomplete="username" autocapitalize="off" />
+            </div>
+            <div class="inputContainer">
+                <input is="emby-input" id="txtFamilyPassword" type="password" required="required" label="${LabelPassword}" autocomplete="current-password" />
+            </div>
+            <button is="emby-button" type="submit" class="raised button-submit block">
+                <span>${ButtonSignIn}</span>
+            </button>
+            <button is="emby-button" type="button" class="raised cancel block btnFamilyCancel">
+                <span>${ButtonCancel}</span>
+            </button>
+            <div id="familyLoginStatus" role="status" aria-live="polite"></div>
+        </form>
+
+        <div class="familyProfilesForm margin-auto-x hide">
+            <div class="padded-left padded-right flex align-items-center justify-content-center">
+                <h1 class="sectionTitle">${HeaderSelectProfile}</h1>
+            </div>
+            <div id="divFamilyProfiles" class="familyProfileList"></div>
+            <button is="emby-button" id="btnFamilyBack" type="button" class="raised cancel block btnFamilyCancel">
+                <span>${ButtonCancel}</span>
+            </button>
+        </div>
+
         <div class="visualLoginForm" style="text-align: center;">
             <h1 style="margin-top:1em;">${HeaderPleaseSignIn}</h1>
             <div id="divUsers" class="itemsContainer vertical-wrap centered"></div>
@@ -36,6 +65,10 @@
         <div class="readOnlyContent" style="margin: .5em auto 1em;">
             <button is="emby-button" type="button" class="raised cancel block btnManual">
                 <span>${ButtonManualLogin}</span>
+            </button>
+
+            <button is="emby-button" type="button" class="raised cancel block btnFamilyLogin">
+                <span>${ButtonFamilyLogin}</span>
             </button>
 
             <button is="emby-button" type="button" class="raised cancel block btnQuick hide">

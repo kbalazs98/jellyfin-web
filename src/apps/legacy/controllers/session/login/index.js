@@ -48,6 +48,7 @@ async function authenticateUserByName(page, serverId, url, username, password) {
         loading.hide();
 
         onLoginSuccessful(result, url);
+        return true;
     } catch (error) {
         page.querySelector('#txtManualPassword').value = '';
         loading.hide();
@@ -63,6 +64,8 @@ async function authenticateUserByName(page, serverId, url, username, password) {
                 title: globalize.translate('HeaderConnectionFailure')
             });
         }
+
+        return false;
     }
 }
 
@@ -159,6 +162,9 @@ function showManualForm(context, showCancel, focusPassword) {
     context.querySelector('.chkRememberLogin').checked = appSettings.enableAutoLogin();
     context.querySelector('.manualLoginForm').classList.remove('hide');
     context.querySelector('.visualLoginForm').classList.add('hide');
+    context.querySelector('.familyLoginForm').classList.add('hide');
+    context.querySelector('.familyProfilesForm').classList.add('hide');
+    context.querySelector('.readOnlyContent').classList.remove('hide');
     context.querySelector('.btnManual').classList.add('hide');
 
     if (focusPassword) {
@@ -221,7 +227,28 @@ function loadUserList(context, serverId, users) {
     context.querySelector('#divUsers').innerHTML = html;
 }
 
+async function authenticateFamily(serverId, username, password) {
+    const apiClient = ServerConnections.getOrCreateApiClient(serverId);
+    const response = await fetch(apiClient.getUrl('FamilyProfiles/Authenticate'), {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ Username: username, Password: password }),
+        credentials: 'omit'
+    });
+
+    if (!response.ok) {
+        throw response;
+    }
+
+    return response.json();
+}
+
 export default function (view, params) {
+    let familyMasterPassword = '';
+    let hasPublicUsers = false;
+
     function getTargetUrl() {
         if (params.url) {
             try {
@@ -237,11 +264,93 @@ export default function (view, params) {
     function showVisualForm() {
         view.querySelector('.visualLoginForm').classList.remove('hide');
         view.querySelector('.manualLoginForm').classList.add('hide');
+        view.querySelector('.familyLoginForm').classList.add('hide');
+        view.querySelector('.familyProfilesForm').classList.add('hide');
+        view.querySelector('.readOnlyContent').classList.remove('hide');
         view.querySelector('.btnManual').classList.remove('hide');
 
         import('components/autoFocuser').then(({ default: autoFocuser }) => {
             autoFocuser.autoFocus(view);
         });
+    }
+
+    function showFamilyLoginForm() {
+        familyMasterPassword = '';
+        view.querySelector('#txtFamilyPassword').value = '';
+        view.querySelector('.visualLoginForm').classList.add('hide');
+        view.querySelector('.manualLoginForm').classList.add('hide');
+        view.querySelector('.familyProfilesForm').classList.add('hide');
+        view.querySelector('.familyLoginForm').classList.remove('hide');
+        view.querySelector('.readOnlyContent').classList.add('hide');
+        view.querySelector('#txtFamilyUsername').focus();
+    }
+
+    function showStandardLogin() {
+        familyMasterPassword = '';
+        view.querySelector('#txtFamilyPassword').value = '';
+
+        if (hasPublicUsers) {
+            showVisualForm();
+        } else {
+            view.querySelector('#txtManualName').value = '';
+            showManualForm(view, false, false);
+        }
+    }
+
+    async function onFamilyLoginSubmit(event) {
+        event.preventDefault();
+        const username = view.querySelector('#txtFamilyUsername').value.trim();
+        const password = view.querySelector('#txtFamilyPassword').value;
+        const status = view.querySelector('#familyLoginStatus');
+
+        status.textContent = '';
+        loading.show();
+
+        try {
+            const result = await authenticateFamily(params.serverid, username, password);
+            const profiles = Array.isArray(result.Profiles) ? result.Profiles.filter(profile => typeof profile === 'string' && profile.trim()) : [];
+
+            if (!profiles.length) {
+                status.textContent = globalize.translate('MessageNoFamilyProfiles');
+                return;
+            }
+
+            familyMasterPassword = password;
+            const profileList = view.querySelector('#divFamilyProfiles');
+            profileList.textContent = '';
+
+            for (const profile of profiles) {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'raised block familyProfileButton';
+                button.textContent = profile;
+                button.addEventListener('click', async () => {
+                    const selectedPassword = familyMasterPassword;
+                    familyMasterPassword = '';
+                    view.querySelector('#txtFamilyPassword').value = '';
+                    view.querySelector('.familyProfilesForm').classList.add('hide');
+
+                    const success = await authenticateUserByName(view, params.serverid, getTargetUrl(), profile, selectedPassword);
+                    if (!success) {
+                        showFamilyLoginForm();
+                    }
+                });
+                profileList.append(button);
+            }
+
+            view.querySelector('.familyLoginForm').classList.add('hide');
+            view.querySelector('.familyProfilesForm').classList.remove('hide');
+            view.querySelector('#btnFamilyBack').focus();
+        } catch (error) {
+            if (error.status === 401 || error.status === 403) {
+                toast(globalize.translate('MessageInvalidUser'));
+            } else {
+                status.textContent = globalize.translate('MessageUnableToConnectToServer');
+            }
+        } finally {
+            view.querySelector('#txtFamilyPassword').value = '';
+            loading.hide();
+        }
     }
 
     view.querySelector('#divUsers').addEventListener('click', function (e) {
@@ -272,6 +381,12 @@ export default function (view, params) {
         e.preventDefault();
         return false;
     });
+    view.querySelector('.familyLoginForm').addEventListener('submit', onFamilyLoginSubmit);
+    view.querySelector('.btnFamilyLogin').addEventListener('click', showFamilyLoginForm);
+    view.querySelectorAll('.btnFamilyCancel').forEach(button => {
+        button.addEventListener('click', showStandardLogin);
+    });
+    view.querySelector('#btnFamilyBack').addEventListener('click', showStandardLogin);
     view.querySelector('.btnForgotPassword').addEventListener('click', function () {
         Dashboard.navigate('forgotpassword');
     });
@@ -309,6 +424,7 @@ export default function (view, params) {
             });
 
         queryClient.query(getPublicUsersQuery(api)).then(users => {
+            hasPublicUsers = users.length > 0;
             if (users.length) {
                 showVisualForm();
                 loadUserList(view, params.serverid, users);
@@ -340,6 +456,8 @@ export default function (view, params) {
         });
     });
     view.addEventListener('viewhide', function () {
+        familyMasterPassword = '';
+        view.querySelector('#txtFamilyPassword').value = '';
         libraryMenu.setTransparentMenu(false);
     });
 }

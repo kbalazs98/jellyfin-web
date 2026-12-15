@@ -24,3 +24,19 @@
         width: fit-content;
     }
 }
+
+.familyProfileList {
+    display: grid;
+    gap: .75em;
+    margin: 1em auto;
+    max-width: 32em;
+}
+
+.familyProfileButton {
+    min-height: 3em;
+}
+
+#familyLoginStatus {
+    margin-top: 1em;
+    text-align: center;
+}
