@@ -9,6 +9,9 @@ coverage
 # config
 config.json
 
+# local docker compose overrides
+docker-compose.familyprofiles.yml
+
 # ide
 .idea
 .vs

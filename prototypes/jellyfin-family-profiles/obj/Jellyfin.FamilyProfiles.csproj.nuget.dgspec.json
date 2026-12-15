@@ -1,20 +1,20 @@
 {
   "format": 1,
   "restore": {
-    "/workspaces/jellyfin-web/prototypes/jellyfin-family-profiles/Jellyfin.FamilyProfiles.csproj": {}
+    "/src/prototypes/jellyfin-family-profiles/Jellyfin.FamilyProfiles.csproj": {}
   },
   "projects": {
-    "/workspaces/jellyfin-web/prototypes/jellyfin-family-profiles/Jellyfin.FamilyProfiles.csproj": {
+    "/src/prototypes/jellyfin-family-profiles/Jellyfin.FamilyProfiles.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "/workspaces/jellyfin-web/prototypes/jellyfin-family-profiles/Jellyfin.FamilyProfiles.csproj",
+        "projectUniqueName": "/src/prototypes/jellyfin-family-profiles/Jellyfin.FamilyProfiles.csproj",
         "projectName": "Jellyfin.FamilyProfiles",
-        "projectPath": "/workspaces/jellyfin-web/prototypes/jellyfin-family-profiles/Jellyfin.FamilyProfiles.csproj",
-        "packagesPath": "/home/node/.nuget/packages/",
-        "outputPath": "/workspaces/jellyfin-web/prototypes/jellyfin-family-profiles/obj/",
+        "projectPath": "/src/prototypes/jellyfin-family-profiles/Jellyfin.FamilyProfiles.csproj",
+        "packagesPath": "/root/.nuget/packages/",
+        "outputPath": "/src/prototypes/jellyfin-family-profiles/obj/",
         "projectStyle": "PackageReference",
         "configFilePaths": [
-          "/home/node/.nuget/NuGet/NuGet.Config"
+          "/root/.nuget/NuGet/NuGet.Config"
         ],
         "originalTargetFrameworks": [
           "net9.0"
@@ -74,7 +74,7 @@
               "privateAssets": "all"
             }
           },
-          "runtimeIdentifierGraphPath": "/tmp/dotnet/sdk/9.0.321/PortableRuntimeIdentifierGraph.json"
+          "runtimeIdentifierGraphPath": "/usr/share/dotnet/sdk/9.0.321/PortableRuntimeIdentifierGraph.json"
         }
       }
     }

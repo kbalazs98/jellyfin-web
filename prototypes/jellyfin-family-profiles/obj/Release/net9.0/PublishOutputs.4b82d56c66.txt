@@ -1,0 +1,4 @@
+/src/prototypes/jellyfin-family-profiles/publish/meta.json
+/src/prototypes/jellyfin-family-profiles/publish/Jellyfin.FamilyProfiles.dll
+/src/prototypes/jellyfin-family-profiles/publish/Jellyfin.FamilyProfiles.deps.json
+/src/prototypes/jellyfin-family-profiles/publish/Jellyfin.FamilyProfiles.pdb

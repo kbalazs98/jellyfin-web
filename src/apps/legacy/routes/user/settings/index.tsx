@@ -13,7 +13,7 @@ import { useQuickConnectEnabled } from 'hooks/useQuickConnect';
 import { useUsers } from 'hooks/useUsers';
 import globalize from 'lib/globalize';
 import browser from 'scripts/browser';
-import Dashboard from 'utils/dashboard';
+import Dashboard, { switchFamilyProfile } from 'utils/dashboard';
 import shell from 'scripts/shell';
 import keyboardNavigation from 'scripts/keyboardNavigation';
 
@@ -331,6 +331,29 @@ const UserSettingsPage: FC = () => {
                                         <div className='listItemBody'>
                                             <div className='listItemBodyText'>
                                                 {globalize.translate('SelectServer')}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </LinkButton>
+                            )}
+
+                            {user.Policy?.AuthenticationProviderId === 'Jellyfin.FamilyProfiles.FamilyProfilesAuthenticationProvider' && (
+                                <LinkButton
+                                    onClick={() => {
+                                        void switchFamilyProfile();
+                                    }}
+                                    className='switchFamilyProfile listItem-border'
+                                    style={{
+                                        display: 'block',
+                                        margin: 0,
+                                        padding: 0
+                                    }}
+                                >
+                                    <div className='listItem'>
+                                        <span className='material-icons listItemIcon listItemIcon-transparent switch_account' aria-hidden='true' />
+                                        <div className='listItemBody'>
+                                            <div className='listItemBodyText'>
+                                                {globalize.translate('ButtonSwitchFamilyProfile')}
                                             </div>
                                         </div>
                                     </div>

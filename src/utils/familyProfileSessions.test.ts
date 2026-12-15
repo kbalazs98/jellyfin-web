@@ -56,7 +56,7 @@ describe('family profile sessions', () => {
         expect(fetch).toHaveBeenCalledWith('https://jellyfin.test/FamilyProfiles/Logout', expect.objectContaining({
             method: 'POST',
             body: JSON.stringify({ SessionToken: 'token-a' }),
-            credentials: 'omit'
+            credentials: 'same-origin'
         }));
         expect(getFamilyProfileSession('server-a')).toBeUndefined();
         vi.unstubAllGlobals();

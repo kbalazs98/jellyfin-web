@@ -1,0 +1,3 @@
+FROM lscr.io/linuxserver/jellyfin:10.11.5
+
+COPY dist/ /usr/share/jellyfin/web/

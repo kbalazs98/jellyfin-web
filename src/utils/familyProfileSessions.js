@@ -81,7 +81,7 @@ export async function revokeFamilyProfileSession(serverId, apiClient, token = ge
                     'Content-Type': 'application/json'
                 },
                 body: JSON.stringify({ SessionToken: token }),
-                credentials: 'omit'
+                credentials: 'same-origin'
             });
         }
     } catch {

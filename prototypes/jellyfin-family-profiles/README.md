@@ -2,8 +2,10 @@
 
 This is an isolated Jellyfin Server plugin prototype for Jellyfin `10.11.5`.
 It is not production-ready and must only be installed on a disposable test
-server. It does not create Jellyfin users or modify user policies
-automatically.
+server. The deployment procedure below documents the intended rollout after
+the prototype has passed security and compatibility review; it is not approval
+to install the current PoC on a production server. The plugin does not create
+Jellyfin users or modify user policies automatically.
 
 ## Behavior
 
@@ -31,18 +33,81 @@ automatically.
 
 ## Build
 
-Install the .NET 9 SDK, then run:
+Build the modified web client from the repository root in the Dev Container:
 
 ```sh
-dotnet build prototypes/jellyfin-family-profiles/Jellyfin.FamilyProfiles.csproj -c Release
+npm run build:production
 ```
 
-The project references Jellyfin `10.11.5` packages. The build output contains
-the plugin DLL and `meta.json`. Copy both into a dedicated folder such as
-`/config/data/plugins/FamilyProfilesPoC/` inside the LinuxServer Jellyfin
-container, then restart only the isolated `10.11.5` test server. Confirm the
-resolved `/config` mount before copying anything; do not use a production
-container or configuration directory.
+The plugin targets Jellyfin `10.11.5`. `Dockerfile.familyprofiles` extends
+the matching LinuxServer image and replaces its bundled web client with the
+repository's `dist/`. The matching web directory in that image is
+`/usr/share/jellyfin/web`.
+
+The Dev Container does not include the .NET SDK. Publish the plugin on the
+Docker host using a temporary .NET 9 SDK container. Run from the shared repo
+checkout so the output is written into `publish/` on the host:
+
+```sh
+cd /home/koko/projects/jellyfin-web
+docker run --rm \
+  -v "$PWD:/src" \
+  -w /src \
+  mcr.microsoft.com/dotnet/sdk:9.0 \
+  dotnet publish prototypes/jellyfin-family-profiles/Jellyfin.FamilyProfiles.csproj \
+    -c Release \
+    -o prototypes/jellyfin-family-profiles/publish
+```
+
+Then build the local Jellyfin image on the Docker host:
+
+```sh
+cd /home/koko/projects/jellyfin-web
+docker build -f Dockerfile.familyprofiles -t jellyfin-familyprofiles:10.11.5 .
+```
+
+The repository includes `docker-compose.familyprofiles.yml`, a Compose
+override for the existing stack. It changes only the Jellyfin image, gives it
+a fresh `/config`, and mounts the published plugin. All other Jellyfin mounts
+and services remain exactly as defined by the old Compose file:
+
+```yaml
+services:
+  jellyfin:
+    image: jellyfin-familyprofiles:10.11.5
+    volumes:
+      - /mnt/storage/jellyfin-family/config:/config
+      - /home/koko/projects/jellyfin-web/prototypes/jellyfin-family-profiles/publish:/config/data/plugins/FamilyProfilesPoC:ro
+```
+
+Keep the original file as `~/docker/docker-compose-old.yml`. The override
+preserves its existing environment, hardware devices, ports, media and other
+service mounts. The separate `/mnt/storage/jellyfin-family/config` gives
+Jellyfin a fresh configuration while leaving `/mnt/storage/jellyfin/config`
+untouched. The media folders are reused. The override does not contain or
+copy the Cloudflared tunnel token.
+
+Validate the merged Compose configuration, then start the full existing stack
+with the Jellyfin override. Run these commands on the Docker host:
+
+```sh
+cd ~/docker
+docker compose \
+  -f docker-compose-old.yml \
+  -f /home/koko/projects/jellyfin-web/docker-compose.familyprofiles.yml \
+  config --quiet
+docker compose \
+  -f docker-compose-old.yml \
+  -f /home/koko/projects/jellyfin-web/docker-compose.familyprofiles.yml \
+  up -d
+docker compose ps
+```
+
+Rebuild the image after changing the web client. Republish the plugin after
+changing its source. The old file is still the fallback; do not run a separate
+copy of both stacks at once because the service names and ports are shared.
+For rollback, run `docker compose -f docker-compose-old.yml up -d`; Compose
+will restore the old image and `/config` mount. Do not add `-v`.
 
 ## Configure test families
 
@@ -65,17 +130,81 @@ values:
 ]
 ```
 
-For each dedicated test profile user, use Jellyfin's administrator-only
+For each Jellyfin user that will be used as a family profile, use Jellyfin's administrator-only
 `POST /Users/{userId}/Policy` endpoint to set `AuthenticationProviderId` to:
 
 ```text
 Jellyfin.FamilyProfiles.FamilyProfilesAuthenticationProvider
 ```
 
-Read and preserve the existing user policy before changing that field, and
-restore the original provider IDs after the test. Do not apply this to users
-on a shared or production server: a profile assigned to this provider no
-longer authenticates with its previous password provider.
+Read and preserve the existing user policy before changing that field. A
+profile assigned to this provider no longer authenticates with its previous
+password provider; the family master account is used to resume profile access.
+Do not apply this to users on a shared or production server while this remains
+a PoC.
+
+## Deploy once ready
+
+The intended deployment keeps the original Compose file and its
+`/mnt/storage/jellyfin/...` configuration as a rollback. The Family Profiles
+instance uses a separate, initially empty config directory and the same media
+folders. This means its users, libraries, settings, and watch history start
+fresh; the media files themselves are not copied or changed.
+
+1. Keep the existing Compose file as `docker-compose-old.yml`. The new
+  `docker-compose.familyprofiles.yml` override changes only Jellyfin. Do not
+  start a second independent stack; it would use the same host ports and
+  container names.
+2. In the Dev Container, run `npm run build:production`. On the Docker host,
+  run the .NET SDK container publish command and image build command from
+  [Build](#build). The plugin output directory mounted by Compose is
+  `prototypes/jellyfin-family-profiles/publish`.
+3. On the Docker host, ensure the new config directories exist and are
+  writable by UID/GID `1000`:
+
+  ```sh
+  mkdir -p /mnt/storage/jellyfin-family/{config,cache,data,metadata}
+  ```
+
+4. Build the image on the Docker host using the shared repository checkout:
+
+  ```sh
+  cd /home/koko/projects/jellyfin-web
+  docker build -f Dockerfile.familyprofiles -t jellyfin-familyprofiles:10.11.5 .
+  ```
+
+5. Validate the merged configuration, then start the full stack with the
+  override. Compose will recreate Jellyfin using the Family config and leave
+  the other existing services as configured:
+
+  ```sh
+  cd ~/docker
+  docker compose -f docker-compose-old.yml -f /home/koko/projects/jellyfin-web/docker-compose.familyprofiles.yml config --quiet
+  docker compose -f docker-compose-old.yml -f /home/koko/projects/jellyfin-web/docker-compose.familyprofiles.yml up -d
+  docker compose ps
+  ```
+
+6. Open Jellyfin at `http://<server-lan-ip>:8096`, complete its first-run
+  setup, create non-administrator Jellyfin users for the profiles, install
+  the family provider on those users, and configure master accounts in the
+  plugin settings. Do not reuse the original server's config directory.
+
+To roll back, stop the new stack and start the saved original file:
+
+```sh
+cd ~/docker
+docker compose -f docker-compose-old.yml up -d
+```
+
+The old bind-mounted config remains at `/mnt/storage/jellyfin/config` and is
+not used by the new service. The new server does not require the separate
+Nginx test container because the custom image serves the modified web client
+itself.
+
+When the web client changes, rebuild the image from the Docker host after
+rebuilding `dist/` in the Dev Container. When the plugin changes, publish it
+again before restarting Jellyfin. A normal server reboot only needs Docker's
+restart policy or `docker compose up -d`; it does not rebuild the software.
 
 ## Smoke test
 

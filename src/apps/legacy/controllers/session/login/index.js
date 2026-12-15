@@ -241,7 +241,7 @@ async function authenticateFamily(serverId, username, password) {
             'Content-Type': 'application/json'
         },
         body: JSON.stringify({ Username: username, Password: password }),
-        credentials: 'omit'
+        credentials: 'same-origin'
     });
 
     if (!response.ok) {
@@ -259,7 +259,7 @@ async function getFamilyProfiles(serverId, sessionToken) {
             'Content-Type': 'application/json'
         },
         body: JSON.stringify({ SessionToken: sessionToken }),
-        credentials: 'omit'
+        credentials: 'same-origin'
     });
 
     if (!response.ok) {

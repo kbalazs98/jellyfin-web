@@ -12,3 +12,17 @@
 /workspaces/jellyfin-web/prototypes/jellyfin-family-profiles/obj/Release/net9.0/Jellyfin.FamilyProfiles.pdb
 /workspaces/jellyfin-web/prototypes/jellyfin-family-profiles/obj/Release/net9.0/ref/Jellyfin.FamilyProfiles.dll
 /workspaces/jellyfin-web/prototypes/jellyfin-family-profiles/bin/Release/net9.0/meta.json
+/src/prototypes/jellyfin-family-profiles/bin/Release/net9.0/meta.json
+/src/prototypes/jellyfin-family-profiles/bin/Release/net9.0/Jellyfin.FamilyProfiles.deps.json
+/src/prototypes/jellyfin-family-profiles/bin/Release/net9.0/Jellyfin.FamilyProfiles.dll
+/src/prototypes/jellyfin-family-profiles/bin/Release/net9.0/Jellyfin.FamilyProfiles.pdb
+/src/prototypes/jellyfin-family-profiles/obj/Release/net9.0/Jellyfin.FamilyProfiles.csproj.AssemblyReference.cache
+/src/prototypes/jellyfin-family-profiles/obj/Release/net9.0/Jellyfin.FamilyProfiles.GeneratedMSBuildEditorConfig.editorconfig
+/src/prototypes/jellyfin-family-profiles/obj/Release/net9.0/Jellyfin.FamilyProfiles.AssemblyInfoInputs.cache
+/src/prototypes/jellyfin-family-profiles/obj/Release/net9.0/Jellyfin.FamilyProfiles.AssemblyInfo.cs
+/src/prototypes/jellyfin-family-profiles/obj/Release/net9.0/Jellyfin.FamilyProfiles.csproj.CoreCompileInputs.cache
+/src/prototypes/jellyfin-family-profiles/obj/Release/net9.0/Jellyfin.FamilyProfiles.sourcelink.json
+/src/prototypes/jellyfin-family-profiles/obj/Release/net9.0/Jellyfin.FamilyProfiles.dll
+/src/prototypes/jellyfin-family-profiles/obj/Release/net9.0/refint/Jellyfin.FamilyProfiles.dll
+/src/prototypes/jellyfin-family-profiles/obj/Release/net9.0/Jellyfin.FamilyProfiles.pdb
+/src/prototypes/jellyfin-family-profiles/obj/Release/net9.0/ref/Jellyfin.FamilyProfiles.dll
