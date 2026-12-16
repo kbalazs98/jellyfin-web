@@ -24,6 +24,15 @@ remains unapproved.
 - Profile switching retains the family token. Full logout attempts server
     revocation and clears local storage. Updating family configuration
     revokes all family tokens. There is no separate token expiry.
+- Deleting a Jellyfin user removes its profile mapping through the server's
+    user-deleted event. The last profile removal also removes its family
+    and family sessions; other profile removals retain those sessions.
+    Family authentication and profile listing also reconcile missing users
+    that were deleted before the event handler was installed.
+- The current PoC matches profile usernames, not stable user IDs. Renaming a
+    mapped Jellyfin user can therefore be interpreted as a deletion during
+    reconciliation; recreating a missing username before reconciliation can
+    also preserve an obsolete mapping. Stable IDs remain future work.
 - This is a test-only trust decision: anyone who steals the browser token
     can switch among all profiles in that family until revocation. The
     production threat model, session cleanup, auditing, and recovery remain

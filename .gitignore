@@ -12,6 +12,15 @@ config.json
 # local docker compose overrides
 docker-compose.familyprofiles.yml
 
+# local-only testing notes
+LOCAL_TESTING.md
+
+# local plugin build and test outputs
+prototypes/jellyfin-family-profiles/bin/Debug/
+prototypes/jellyfin-family-profiles/obj/Debug/
+prototypes/jellyfin-family-profiles.tests/bin/
+prototypes/jellyfin-family-profiles.tests/obj/
+
 # ide
 .idea
 .vs

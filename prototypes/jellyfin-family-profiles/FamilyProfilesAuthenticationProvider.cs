@@ -42,8 +42,12 @@ public sealed class FamilyProfilesAuthenticationProvider : IAuthenticationProvid
 
     public bool TryAuthenticateMaster(string username, string password, out IReadOnlyList<string> profiles)
     {
-        var account = Plugin.Instance?.Configuration.Accounts.FirstOrDefault(item =>
-            string.Equals(item.Username, username, StringComparison.OrdinalIgnoreCase));
+        MasterAccountConfiguration? account;
+        lock (_familySessionLock)
+        {
+            account = Plugin.Instance?.Configuration.Accounts.FirstOrDefault(item =>
+                string.Equals(item.Username, username, StringComparison.OrdinalIgnoreCase));
+        }
 
         profiles = Array.Empty<string>();
 
@@ -80,19 +84,24 @@ public sealed class FamilyProfilesAuthenticationProvider : IAuthenticationProvid
             return false;
         }
 
-        profiles = account.JellyfinUsernames;
-        return true;
+        lock (_familySessionLock)
+        {
+            if (Plugin.Instance?.Configuration.Accounts.Contains(account) != true)
+            {
+                return false;
+            }
+
+            profiles = account.JellyfinUsernames.ToArray();
+            return true;
+        }
     }
 
-    public string CreateFamilySession(string username)
+    public string? CreateFamilySession(string username)
     {
-        var plugin = Plugin.Instance ?? throw new InvalidOperationException("The Family Profiles plugin is not initialized.");
-        var account = plugin.Configuration.Accounts.FirstOrDefault(item =>
-            string.Equals(item.Username, username, StringComparison.OrdinalIgnoreCase));
-
-        if (account is null)
+        var plugin = Plugin.Instance;
+        if (plugin is null)
         {
-            throw new InvalidOperationException("The family account is not configured.");
+            return null;
         }
 
         var token = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
@@ -100,6 +109,13 @@ public sealed class FamilyProfilesAuthenticationProvider : IAuthenticationProvid
 
         lock (_familySessionLock)
         {
+            var account = plugin.Configuration.Accounts.FirstOrDefault(item =>
+                string.Equals(item.Username, username, StringComparison.OrdinalIgnoreCase));
+            if (account is null)
+            {
+                return null;
+            }
+
             plugin.Configuration.FamilySessions.Add(new FamilySessionConfiguration
             {
                 MasterUsername = account.Username,
@@ -113,14 +129,17 @@ public sealed class FamilyProfilesAuthenticationProvider : IAuthenticationProvid
 
     public bool TryGetFamilySessionProfiles(string token, out IReadOnlyList<string> profiles)
     {
-        profiles = Array.Empty<string>();
-        if (!TryGetFamilySessionAccount(token, out var account) || account is null)
+        lock (_familySessionLock)
         {
-            return false;
-        }
+            profiles = Array.Empty<string>();
+            if (!TryGetFamilySessionAccount(token, out var account) || account is null)
+            {
+                return false;
+            }
 
-        profiles = account.JellyfinUsernames;
-        return true;
+            profiles = account.JellyfinUsernames.ToArray();
+            return true;
+        }
     }
 
     public void RevokeFamilySession(string token)
@@ -155,6 +174,39 @@ public sealed class FamilyProfilesAuthenticationProvider : IAuthenticationProvid
         {
             plugin.Configuration.FamilySessions.Clear();
             plugin.SaveConfiguration();
+        }
+    }
+
+    public void RemoveProfile(string username)
+    {
+        if (string.IsNullOrWhiteSpace(username))
+        {
+            return;
+        }
+
+        RemoveProfiles(name => string.Equals(name, username, StringComparison.OrdinalIgnoreCase));
+    }
+
+    public void ReconcileProfiles(IEnumerable<string> existingUsernames)
+    {
+        var existing = new HashSet<string>(existingUsernames, StringComparer.OrdinalIgnoreCase);
+        RemoveProfiles(name => !existing.Contains(name));
+    }
+
+    private void RemoveProfiles(Predicate<string> shouldRemove)
+    {
+        var plugin = Plugin.Instance;
+        if (plugin is null)
+        {
+            return;
+        }
+
+        lock (_familySessionLock)
+        {
+            if (plugin.Configuration.RemoveProfiles(shouldRemove))
+            {
+                plugin.SaveConfiguration();
+            }
         }
     }
 

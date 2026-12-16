@@ -30,6 +30,14 @@ Jellyfin users or modify user policies automatically.
 - Profile switching preserves the family-session token. Full logout attempts
   to revoke it and always clears it from the device. Updating the plugin family
   configuration revokes all family sessions. Tokens do not expire otherwise.
+- Jellyfin user deletion removes the user's family mapping. Deleting the final
+  profile removes that family and its family sessions; deleting another profile
+  leaves the family's other sessions unchanged. Existing missing usernames are
+  reconciled when a family signs in or requests its profile list.
+- The PoC maps usernames, not stable user IDs. Do not rename configured users
+  or recreate deleted usernames before reconciliation; either action can cause
+  incorrect mappings. Jellyfin's deletion and playback-data behavior must be
+  validated on an isolated test server.
 
 ## Build
 
@@ -221,6 +229,76 @@ restart policy or `docker compose up -d`; it does not rebuild the software.
   authentication and profile listing with that token must then fail.
 7. Confirm a full Web logout revokes the token, while profile switching keeps
   it available on that device.
+8. On a disposable test server, delete one of two family profiles through the
+  administrator Users page. Confirm it disappears from the family profile list
+  and that another device's family session can still select the remaining
+  profile. Also verify the deleted user's playback data is removed.
+9. Delete the final profile and confirm the family can no longer sign in and
+  its previously issued family tokens are rejected. Verify other families are
+  unaffected. Repeat deletion through Jellyfin's admin API.
+
+Run the focused configuration tests with .NET 9:
+
+```sh
+dotnet test prototypes/jellyfin-family-profiles.tests/Jellyfin.FamilyProfiles.Tests.csproj
+```
+
+## Isolated deletion test server
+
+The existing `jellyfin-auth-test.yml` does not mount this plugin. To test
+deletion without changing that server or the production stack, create a new
+test container with its own empty configuration and a separate plugin
+publish directory. Run these commands on the Docker host. First confirm that
+the name and volume do not already belong to another test:
+
+```sh
+docker ps -a --filter name='^/jellyfin-family-delete-test$'
+docker volume ls --filter name='^jellyfin-family-delete-test-config$'
+```
+
+If either exists, choose different names below. Ensure host port `8098` is
+available. Publish to a new directory without changing the existing plugin
+publish directory:
+
+```sh
+cd /home/koko/projects/jellyfin-web
+mkdir -p "$HOME/family-profiles-delete-test/publish"
+docker run --rm \
+  -v "$PWD:/src:ro" \
+  -v "$HOME/family-profiles-delete-test/publish:/out" \
+  -w /src \
+  mcr.microsoft.com/dotnet/sdk:9.0 \
+  dotnet publish prototypes/jellyfin-family-profiles/Jellyfin.FamilyProfiles.csproj \
+    -c Release -o /out \
+    -p:BaseIntermediateOutputPath=/tmp/family-obj/ \
+    -p:BaseOutputPath=/tmp/family-bin/ \
+    '-p:DefaultItemExcludes=**/obj/**'
+```
+
+Start the separate test server, binding the port only to the host's loopback:
+
+```sh
+docker run -d --name jellyfin-family-delete-test \
+  -p 127.0.0.1:8098:8096 \
+  -v jellyfin-family-delete-test-config:/config \
+  -v "$HOME/family-profiles-delete-test/publish:/config/data/plugins/FamilyProfilesPoC:ro" \
+  lscr.io/linuxserver/jellyfin:10.11.5
+```
+
+From local PowerShell, keep this tunnel open:
+
+```powershell
+ssh -N -L 8098:127.0.0.1:8098 koko@jellyfin
+```
+
+Use the development frontend at `http://127.0.0.1:8080` and connect it to
+`http://127.0.0.1:8098`. Complete first-run setup, create dedicated test users,
+and configure test families as described above. Use test credentials only.
+Run the deletion checks in the smoke test. Verifying playback data additionally
+requires a disposable test media library; this server mounts no media by default.
+
+Stop only this container when finished with `docker stop
+jellyfin-family-delete-test`. The named configuration volume remains intact.
 
 The family-session endpoints are intentionally unauthenticated at the
 Jellyfin session layer and rely on a high-entropy bearer token. Anyone who

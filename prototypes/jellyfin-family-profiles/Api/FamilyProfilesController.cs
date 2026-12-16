@@ -29,18 +29,23 @@ public sealed class FamilyProfilesController : ControllerBase
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public ActionResult<ProfilesResponse> Authenticate([FromBody] MasterAuthenticationRequest request)
     {
+        _authenticationProvider.ReconcileProfiles(_userManager.Users.Select(user => user.Username));
+
         if (string.IsNullOrWhiteSpace(request.Username)
             || string.IsNullOrEmpty(request.Password)
-            || !_authenticationProvider.TryAuthenticateMaster(request.Username, request.Password, out var profiles))
+            || !_authenticationProvider.TryAuthenticateMaster(request.Username, request.Password, out _))
         {
             return Unauthorized();
         }
 
-        return Ok(new ProfilesResponse
+        var sessionToken = _authenticationProvider.CreateFamilySession(request.Username);
+        if (sessionToken is null
+            || !_authenticationProvider.TryGetFamilySessionProfiles(sessionToken, out var profiles))
         {
-            Profiles = profiles,
-            SessionToken = _authenticationProvider.CreateFamilySession(request.Username)
-        });
+            return Unauthorized();
+        }
+
+        return Ok(new ProfilesResponse { Profiles = profiles, SessionToken = sessionToken });
     }
 
     [AllowAnonymous]
@@ -48,6 +53,8 @@ public sealed class FamilyProfilesController : ControllerBase
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public ActionResult<ProfilesResponse> GetProfiles([FromBody] FamilySessionRequest request)
     {
+        _authenticationProvider.ReconcileProfiles(_userManager.Users.Select(user => user.Username));
+
         if (!_authenticationProvider.TryGetFamilySessionProfiles(request.SessionToken, out var profiles))
         {
             return Unauthorized();

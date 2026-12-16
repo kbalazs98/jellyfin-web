@@ -57,6 +57,12 @@ complete implementation specification.
     profile.
 -   Each mini profile should have its own viewing identity and
     independent playback state.
+-   An administrator can delete a profile through Jellyfin user management.
+    Deleting the final profile also deletes its master account and revokes
+    that family's sessions. Other family sessions remain active when a
+    non-final profile is deleted.
+-   Deleting a profile deletes its Jellyfin user and associated playback
+    history. The data deletion behavior must be verified on the test server.
 -   The current design intention is to map each mini profile to a
     separate Jellyfin user so Jellyfin can retain its native per-user
     playback data and permissions. This mapping must be validated
@@ -184,7 +190,7 @@ includes:
 
 These require decisions before implementation:
 
-1.  Who can rename, delete, or reorder mini profiles?
+1.  Who can rename or reorder mini profiles?
 2.  Should a device remember the last selected profile, and for how
     long?
 3.  What should happen when a profile is deleted while a device is using
